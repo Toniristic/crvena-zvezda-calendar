@@ -4,22 +4,6 @@ PRODID:-//Tony Ristic//Crvena Zvezda Calendar//SR
 X-WR-CALNAME:🔴⚪ Crvena zvezda
 X-WR-TIMEZONE:Europe/Belgrade
 BEGIN:VEVENT
-SUMMARY:⚪🔴 Sloven - Crvena zvezda
-DTSTART:20261202T120000Z
-DTEND:20261202T140000Z
-DTSTAMP:20261127T133243Z
-UID:2026-27-kupsrbije-18finala-sloven-crvenazvezda@cz-calendar
-SEQUENCE:1
-DESCRIPTION:Takmičenje: Kup Srbije\nKolo/faza: 1/8 finala\nPočetak: potv
- rđena satnica (Europe/Belgrade). Trajanje od 2 sata je procena.\nIzvor: h
- ttps://www.crvenazvezdafk.com/sr-latn/utakmice/sloven-ruma---crvena-zvezda
-LAST-MODIFIED:20261127T133243Z
-LOCATION:STADION FK SLOVEN
-STATUS:CONFIRMED
-TRANSP:TRANSPARENT
-X-MATCH-ID:2026-27-kupsrbije-18finala-sloven-crvenazvezda
-END:VEVENT
-BEGIN:VEVENT
 SUMMARY:🔴⚪ Crvena zvezda - Železničar
 DTSTART:20261205T150000Z
 DTEND:20261205T170000Z
