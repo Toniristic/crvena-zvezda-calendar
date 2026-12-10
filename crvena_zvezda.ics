@@ -4,22 +4,6 @@ PRODID:-//Tony Ristic//Crvena Zvezda Calendar//SR
 X-WR-CALNAME:🔴⚪ Crvena zvezda
 X-WR-TIMEZONE:Europe/Belgrade
 BEGIN:VEVENT
-SUMMARY:⚪🔴 Iberija - Crvena zvezda
-DTSTART:20261210T174500Z
-DTEND:20261210T194500Z
-DTSTAMP:20261104T115503Z
-UID:2026-27-ligakonferencije-5-iberija-crvenazvezda@cz-calendar
-SEQUENCE:0
-DESCRIPTION:Takmičenje: Liga konferencije\nKolo/faza: 5\nPočetak: potvr
- đena satnica (Europe/Belgrade). Trajanje od 2 sata je procena.\nIzvor: ht
- tps://www.crvenazvezdafk.com/sr-latn/utakmice/iberija---crvena-zvezda
-LAST-MODIFIED:20261104T115503Z
-LOCATION:STADION MIHAIL MESHI I
-STATUS:CONFIRMED
-TRANSP:TRANSPARENT
-X-MATCH-ID:2026-27-ligakonferencije-5-iberija-crvenazvezda
-END:VEVENT
-BEGIN:VEVENT
 SUMMARY:🔴⚪ Crvena zvezda - Trabzonspor
 DTSTART:20261217T200000Z
 DTEND:20261217T220000Z
