@@ -22,8 +22,21 @@ SUPERLIGA = "Superliga Srbije"
 DATE_RE = re.compile(r"(\d{1,2})\.(\d{1,2})\.(\d{4})\.?")
 
 
+# FSS may serve Cyrillic even when script=lat is requested.
+_CYRILLIC = "абвгдђежзијклљмнњопрстћуфхцчџш"
+_LATIN = ("a b v g d đ e ž z i j k l lj m n nj o p r s t ć u f h c č dž š").split()
+_CYR_TO_LAT = str.maketrans({
+    **dict(zip(_CYRILLIC, _LATIN)),
+    **dict(zip(_CYRILLIC.upper(), [x.upper() for x in _LATIN])),
+})
+
+
+def latin(value):
+    return value.translate(_CYR_TO_LAT)
+
+
 def norm(value):
-    value = unicodedata.normalize("NFKD", value.lower().replace("đ", "dj"))
+    value = unicodedata.normalize("NFKD", latin(value).lower().replace("đ", "dj"))
     return re.sub(r"[^a-z0-9]", "", value)
 
 
@@ -44,7 +57,7 @@ TEAM_NAMES = {
 
 
 def team_name(value):
-    value = " ".join(value.split())
+    value = " ".join(latin(value).split())
     return TEAM_NAMES.get(norm(value), value.title())
 
 
@@ -145,27 +158,44 @@ def parse_club(html, season):
 def parse_fss(html, season):
     soup = BeautifulSoup(html, "html.parser")
     fixtures = []
-    for card in soup.select(".card"):
-        rows = card.select(".fss-rezultati__one")
+    # The December 2026 FSS redesign switched from cards to a table
+    # in featured-round and per-round accordion containers.
+    modern = bool(soup.select(".fss-comp-featured-round, .fss-comp-accordion"))
+    if modern:
+        blocks = soup.select(".fss-comp-featured-round, .fss-comp-accordion")
+        row_selector = ".fss-comp-match"
+        team_selector = ".fss-match-team-name"
+        date_selector = ".fss-comp-match__date"
+        location_selector = ".fss-comp-match__place"
+    else:
+        blocks = soup.select(".card")
+        row_selector = ".fss-rezultati__one"
+        team_selector = ".fss-rezultati__teams .col-6"
+        date_selector = ".fss-rezultati__one-date"
+        location_selector = ".fss-rezultati__one-city"
+    for block in blocks:
+        rows = block.select(row_selector)
         if not rows:
             continue
-        heading = re.search(r"(\d+)\s*\.\s*kolo", card.get_text(" ", strip=True), re.I)
+        heading_text = (required_text(block, "h3, summary") if modern
+                        else block.get_text(" ", strip=True))
+        heading = re.search(r"(\d+)\s*\.\s*kolo", latin(heading_text), re.I)
         if not heading:
             raise ValueError("FSS round heading is missing")
         for row in rows:
-            teams = row.select(".fss-rezultati__teams .col-6")
+            teams = row.select(team_selector)
             if len(teams) != 2:
                 raise ValueError("FSS match must have exactly two teams")
             home, away = [team_name(t.get_text(" ", strip=True)) for t in teams]
             if "Crvena zvezda" not in (home, away):
                 continue
-            raw = required_text(row, ".fss-rezultati__one-date")
+            raw = required_text(row, date_selector)
             match = DATE_RE.match(raw)
             if not match:
                 raise ValueError(f"Unrecognised FSS date: {raw!r}")
             day = parse_day(match[0])
             kickoff = parse_time(raw[match.end():])
-            city = required_text(row, ".fss-rezultati__one-city")
+            city = latin(required_text(row, location_selector))
             fixtures.append(Fixture(season, SUPERLIGA, heading[1], home, away,
                                     day, kickoff, city, fss_url(season)))
     if not fixtures:
