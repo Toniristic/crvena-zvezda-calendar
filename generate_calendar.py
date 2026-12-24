@@ -234,9 +234,38 @@ def fetch_html(url):
     with requests.Session() as session:
         session.mount("https://", HTTPAdapter(max_retries=retry))
         response = session.get(url, headers={"User-Agent": "CrvenaZvezdaCalendar/2.0"}, timeout=30)
+        print(f"Schedule response: {response.status_code} {response.url}; "
+              f"{len(response.content)} bytes; {response.headers.get('Content-Type', 'unknown')}",
+              flush=True)
         response.raise_for_status()
         response.encoding = "utf-8"
         return response.text
+
+
+def fetch_fss(season, club):
+    # The FSS language-query route sometimes serves a page without fixtures.
+    # Try the independently cached canonical route as well; never use
+    # an empty/partial schedule merely because the HTTP request succeeded.
+    url = fss_url(season)
+    expected_ids = {f.match_id for f in club if f.league == SUPERLIGA}
+    errors = []
+    for candidate in (url, url.split("?", 1)[0]):
+        try:
+            html = fetch_html(candidate)
+            soup = BeautifulSoup(html, "html.parser")
+            print(f"FSS page {candidate}: title={soup.title.get_text(strip=True) if soup.title else '(none)'!r}; "
+                  f"modern rows={len(soup.select('.fss-comp-match'))}; "
+                  f"legacy rows={len(soup.select('.fss-rezultati__one'))}", flush=True)
+            fixtures = parse_fss(html, season)
+            actual_ids = set(unique(fixtures))
+            if expected_ids - actual_ids:
+                raise ValueError(f"FSS missing {len(expected_ids - actual_ids)} club league fixtures")
+            print(f"FSS validated {len(actual_ids)} unique league fixtures", flush=True)
+            return fixtures
+        except (requests.RequestException, ValueError) as exc:
+            errors.append(f"{candidate}: {exc}")
+            print(f"FSS source rejected: {errors[-1]}", flush=True)
+    raise ValueError("No complete FSS schedule available: " + "; ".join(errors))
 
 
 def event_day(event):
@@ -345,7 +374,7 @@ def main():
         parser.error("Season must look like 2026-27")
     # Both sources must succeed. Never replace the feed with incomplete data.
     club = parse_club(fetch_html(CLUB_URL), args.season)
-    fss = parse_fss(fetch_html(fss_url(args.season)), args.season)
+    fss = fetch_fss(args.season, club)
     fixtures = merge_schedules(club, fss)
     previous = Calendar.from_ical(args.output.read_bytes()) if args.output.exists() else None
     payload = build_calendar(fixtures, previous).to_ical()

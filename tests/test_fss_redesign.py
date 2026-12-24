@@ -1,5 +1,6 @@
 from datetime import date, datetime, time, timezone
 import unittest
+from unittest.mock import patch
 
 import generate_calendar as g
 
@@ -50,3 +51,20 @@ class FSSRedesignTests(unittest.TestCase):
             g.parse_fss(html.replace('class="fss-match-team-name"', 'class="wrong"', 1), "2026-27")
         with self.assertRaisesRegex(ValueError, "empty"):
             g.parse_fss('<details class="fss-comp-accordion"></details>', "2026-27")
+
+    def test_canonical_fallback_after_empty_response(self):
+        html = block("19. коло", "ЧУКАРИЧКИ ДОО", "ЦРВЕНА ЗВЕЗДА", "06.02.2027.<span>00:00</span>", "Београд")
+        expected = g.parse_fss(html, "2026-27")
+        with patch.object(g, "fetch_html", side_effect=["<html>Empty</html>", html]) as fetch:
+            self.assertEqual(g.fetch_fss("2026-27", expected), expected)
+        self.assertEqual(fetch.call_args_list[1].args, (g.fss_url("2026-27").split("?")[0],))
+
+    def test_partial_fss_is_rejected(self):
+        one = block("19. коло", "ЧУКАРИЧКИ ДОО", "ЦРВЕНА ЗВЕЗДА", "06.02.2027.<span>00:00</span>", "Београд")
+        two = block("20. коло", "ЦРВЕНА ЗВЕЗДА", "ЗЕМУН", "13.02.2027.<span>00:00</span>", "Београд")
+        expected = g.parse_fss(one + two, "2026-27")
+        with patch.object(g, "fetch_html", side_effect=[one, one + two]):
+            self.assertEqual(g.fetch_fss("2026-27", expected), expected)
+        with patch.object(g, "fetch_html", return_value=one):
+            with self.assertRaisesRegex(ValueError, "No complete FSS schedule"):
+                g.fetch_fss("2026-27", expected)
